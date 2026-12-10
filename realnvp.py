@@ -17,7 +17,7 @@ class RealNVP(nn.Module):
         for i, layer in enumerate(self.layers):
             x, log_det = layer(x)
             total_log_det = log_det + total_log_det
-            if i < (len(self.layers)-1):
+            if i < (len(self.layers) - 1):
                 x = permute(x)
         x, more_log_det= bounded_transform(x)
         total_log_det = more_log_det + total_log_det
