@@ -1,12 +1,6 @@
 import torch
 import torch.nn as nn
 
-x = torch.tensor([
-    [1., 2., 3., 4.],
-    [5., 6., 7., 8.],
-    [9., 10., 11., 12.]
-])
-
 def build_network():
     network = nn.Sequential(
     nn.Linear(2, 50),
@@ -42,11 +36,3 @@ class AffineCoupling(nn.Module):
         x = torch.cat([yr1, x2r], dim=1)
         inverse_log_det = torch.sum(-s, dim=1)
         return x, inverse_log_det
-
-coupling = AffineCoupling()
-
-y, log_det = coupling(x)
-x_rec, inverse_log_det = coupling.inverse(y)
-
-loss = y.sum() + log_det.sum()
-loss.backward()
