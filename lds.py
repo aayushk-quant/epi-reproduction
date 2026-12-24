@@ -1,12 +1,5 @@
 import torch
 
-z = torch.tensor([
-    [1., 0., 0., 3.],
-    [0., -2., 2., 0.],
-    [-1., -2., 2., -1.],
-    [-2., 0., 0., -3.]
-])
-
 def primary_eigenvalues(z):
     trace = z[:, 0] + z[:, 3]
     det = z[:, 0] * z[:, 3] - z[:, 1] * z[:, 2]
@@ -30,27 +23,12 @@ def emergent_properties(z):
     test_statistics = torch.stack([alpha, beta, alpha_sq, beta_adj], dim = 1)
     return test_statistics
 
-
 def mean_emergent_properties(z):
     test_statistics = emergent_properties(z)
     mean = torch.mean(test_statistics, dim=0)
     return mean
 
-
-target = torch.tensor([
-    0, 2 * torch.pi, 0.25 ** 2, (torch.pi / 5) ** 2
-])
-
 def constraint_residual(z, target):
     mean = mean_emergent_properties(z)
     r_theta = mean - target
     return r_theta
-
-z.requires_grad_(True)
-z.grad = None
-
-r_theta = constraint_residual(z, target)
-loss = r_theta.sum()
-loss.backward()
-
-print(z.grad)
