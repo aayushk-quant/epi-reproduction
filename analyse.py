@@ -168,32 +168,56 @@ if __name__ == "__main__":
     # Figure 1 — Connectivity distributions
     # -----------------------------------------
 
+    import numpy as np
+
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+    # Diagonal connectivity
 
     axes[0].scatter(
         z[:, 0], z[:, 3],
         s=1, alpha=0.05
     )
 
-    axes[0].plot(
-        [-10, 10], [10, -10],
-        color="red", linestyle="--",
-        label=r"$z_4=-z_1$"
-    )
+    x = np.linspace(-10, 10, 500)
+
+    for alpha_level in [-0.5, -0.25, 0, 0.25, 0.5]:
+        axes[0].plot(
+            x, -x + 2 * alpha_level,
+            color="red" if alpha_level == 0 else "black",
+            linestyle="-" if alpha_level == 0 else "--",
+            alpha=0.7,
+            label=fr"$\alpha={alpha_level}$"
+        )
 
     axes[0].set_xlabel(r"$z_1$")
     axes[0].set_ylabel(r"$z_4$")
     axes[0].set_title("Diagonal connectivity")
     axes[0].legend()
 
+    # Off-diagonal connectivity
+
     axes[1].scatter(
         z[:, 1], z[:, 2],
         s=1, alpha=0.05
     )
 
+    x_neg = np.linspace(-10, -0.1, 500)
+    x_pos = np.linspace(0.1, 10, 500)
+
+    for i, x in enumerate([x_neg, x_pos]):
+        axes[1].plot(
+            x, -(2 * np.pi)**2 / x,
+            color="red",
+            linestyle="--",
+            linewidth=1.5,
+            label="1 Hz boundary" if i == 0 else None
+        )
+
     axes[1].set_xlabel(r"$z_2$")
     axes[1].set_ylabel(r"$z_3$")
     axes[1].set_title("Off-diagonal connectivity")
+    axes[1].legend()
 
     for ax in axes:
         ax.set_xlim(-10, 10)
