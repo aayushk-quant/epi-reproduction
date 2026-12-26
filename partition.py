@@ -72,6 +72,59 @@ def real_partition_upper_bound(lam):
     )
     return 20**4 * torch.exp(exponent)
 
+def real_quadrature_grid(n=200):
+    nodes_arr, weights_arr = leggauss(n)
+    nodes = torch.tensor(nodes_arr, dtype=torch.float64)
+    weights = torch.tensor(weights_arr, dtype=torch.float64)
+    nodes_u = nodes * 10
+    nodes_r = nodes * 5 * np.sqrt(2) + 5 * np.sqrt(2)
+    U, R = torch.meshgrid(nodes_u, nodes_r, indexing="ij")
+    W = torch.outer(weights, weights)
+    return U, R, W
+
+def xlogabsx(x):
+    xlogabsx = torch.xlogy(x, torch.abs(x))
+    return xlogabsx
+
+def real_antiderivative(R, V):
+    Q = R - V
+    P = R + V
+    r_a = V * math.log(100) + xlogabsx(Q) -  xlogabsx(P) + 2 * V
+    return r_a
+
+def real_geometric_weight(U, R):
+    L = torch.sqrt(torch.clamp(R ** 2 - 100, min=0))
+    U_bound = 10 - torch.abs(U)
+    G_real = torch.where(L <= U_bound, 16 * R * (real_antiderivative(R, U_bound) - real_antiderivative(R, L)), 0)
+    return G_real
+
+def real_sufficient_statistics(U, R):
+    a = U + R
+    beta = torch.zeros_like(U)
+    a_squared = a ** 2
+    beta_deviation = torch.full_like(U, 4 * torch.pi ** 2)
+    T = torch.stack([a, beta, a_squared, beta_deviation], dim = -1)
+    return T
+
+def precompute_real_quadrature(n=200):
+    U, R, W = real_quadrature_grid(n)
+    G = real_geometric_weight(U, R)
+    T = real_sufficient_statistics(U, R)
+    A = 50 * np.sqrt(2) * W * G
+    mask = A > 0
+    log_A = torch.log(A[mask])
+    return log_A, T[mask]
+
+def log_real_probability(lam, n=200):
+    log_A, T = precompute_quadrature(n)
+    log_A_real, T_real = precompute_real_quadrature(n)
+    lp = log_partition(lam, log_A, T)
+    lp_real = log_partition(lam, log_A_real, T_real)
+    combined_lp = torch.logaddexp(lp, lp_real)
+    log_v3 = lp_real - combined_lp
+    return log_v3
+
+
 if __name__ == "__main__":
     log_A, T = precompute_quadrature(n=200)
     lam = torch.zeros(4, dtype=torch.float64, requires_grad=True)
@@ -210,3 +263,45 @@ if __name__ == "__main__":
     print("Real partition upper bound:", Z_real_upper.item())
     print("Relative contribution bound:", relative_bound.item())
     print("Entropy gap bound:", entropy_gap_bound.item())
+
+    print("\n--- Real partition validation ---")
+
+    lam_zero = torch.zeros(4, dtype=torch.float64)
+
+    for n in [50, 100, 200, 400, 800]:
+        log_A_real, T_real = precompute_real_quadrature(n)
+        log_A_osc, T_osc = precompute_quadrature(n)
+
+        Z_real = torch.exp(
+            log_partition(lam_zero, log_A_real, T_real)
+        )
+        Z_osc = torch.exp(
+            log_partition(lam_zero, log_A_osc, T_osc)
+        )
+
+        total = Z_real + Z_osc
+        relative_error = torch.abs(total - 20**4) / 20**4
+
+        print(f"\nn = {n}")
+        print(f"Real partition: {Z_real.item():.10f}")
+        print(f"Oscillatory partition: {Z_osc.item():.10f}")
+        print(f"Total volume: {total.item():.10f}")
+        print(f"Relative error: {relative_error.item():.3e}")
+        print("Finite log weights:",
+              torch.isfinite(log_A_real).all().item())
+
+    print("\n--- Real eigenvalue probability convergence ---")
+
+    log_A, T = precompute_quadrature(200)
+    lam_star = optimise_dual(log_A, T, target)
+
+    for n in [100, 200, 400, 800]:
+        log_v3 = log_real_probability(lam_star, n)
+        v3 = torch.exp(log_v3)
+
+        print(f"\nn = {n}")
+        print(f"Log probability: {log_v3.item():.12f}")
+        print(f"Probability: {v3.item():.12e}")
+        print("Below previous upper bound:",
+              v3.item() <= 2.4262100499335444e-19)
+        print("Finite:", torch.isfinite(log_v3).item())

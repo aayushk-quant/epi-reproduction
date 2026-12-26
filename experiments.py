@@ -6,8 +6,16 @@ from initialisation import initialise_flow
 from train import outer_loop
 from entropy import estimate_entropy
 from lds import constraint_residual, primary_eigenvalues
+from partition import (
+    precompute_quadrature,
+    precompute_real_quadrature,
+    optimise_dual,
+    dual_objective,
+    log_real_probability
+)
+from decomposition import decompose_kl, region_probabilities
 
-def run_experiment(seed):
+def run_experiment(seed, target, lam_star, entropy_star, v3):
     torch.manual_seed(seed)
     # Hyperparameters
     batch_size = 500
@@ -20,13 +28,6 @@ def run_experiment(seed):
     c = 1e-3
 
     lam = torch.zeros(4, dtype=torch.float64)
-
-    target = torch.tensor([
-        0.,
-        2 * torch.pi,
-        0.25 ** 2,
-        (torch.pi / 5) ** 2
-    ], dtype=torch.float64)
 
     # Gaussian initialisation
     print("--- Gaussian initialisation ---")
@@ -74,7 +75,7 @@ def run_experiment(seed):
 
     # Independent evaluation
     with torch.no_grad():
-        x = torch.randn(50000, 4, dtype=torch.float64)
+        x = torch.randn(100000, 4, dtype=torch.float64)
         z, log_det = model(x)
 
         final_entropy = estimate_entropy(log_det, z.shape[1])
@@ -98,6 +99,20 @@ def run_experiment(seed):
         mode_2 = ((z[:, 1] > 0) & (z[:, 2] < 0)).double().mean()
         mode_imbalance = torch.abs(mode_1 - mode_2)
 
+        w1, w2, w3 = region_probabilities(z)
+
+        (
+            entropy_gap,
+            correction,
+            total_kl,
+            real_kl,
+            rot_kl,
+            within_kl
+        ) = decompose_kl(
+            z, entropy_star, final_entropy,
+            lam_star, final_residual, v3
+        )
+
         results = {
         "seed": seed,
         "converged": converged,
@@ -113,13 +128,45 @@ def run_experiment(seed):
         "mode_1": mode_1.item(),
         "mode_2": mode_2.item(),
         "mode_imbalance": mode_imbalance.item(),
-        "final_c": penalties[-1].item()
+        "final_c": penalties[-1].item(),
+        "w1": w1.item(),
+        "w2": w2.item(),
+        "w3": w3.item(),
+        "entropy_gap": entropy_gap.item(),
+        "constraint_correction": correction.item(),
+        "total_kl": total_kl.item(),
+        "real_kl": real_kl.item(),
+        "rotation_kl": rot_kl.item(),
+        "within_kl": within_kl.item(),
+        "real_pct": (100 * real_kl / total_kl).item(),
+        "rotation_pct": (100 * rot_kl / total_kl).item(),
+        "within_pct": (100 * within_kl / total_kl).item(),
     }
 
     return results
 
+def compute_benchmark(target, n=400):
+    log_A_osc, T_osc = precompute_quadrature(n)
+    log_A_real, T_real = precompute_real_quadrature(n)
+    log_A = torch.cat([log_A_osc, log_A_real])
+    T = torch.cat([T_osc, T_real], dim=0)
+    lam_star = optimise_dual(log_A, T, target)
+    entropy_star = dual_objective(lam_star, log_A, T, target)
+    log_v3 = log_real_probability(lam_star, n)
+    v3 = torch.exp(log_v3)
+    return lam_star, entropy_star, v3
+
 if __name__ == "__main__":
     import pandas as pd
+
+    target = torch.tensor([
+        0.,
+        2 * torch.pi,
+        0.25 ** 2,
+        (torch.pi / 5) ** 2
+    ], dtype=torch.float64)
+
+    lam_star, entropy_star, v3 = compute_benchmark(target)
 
     all_results = []
 
@@ -128,7 +175,9 @@ if __name__ == "__main__":
         print(f"Running experiment {seed + 1}/10 | Seed: {seed}")
         print(f"{'=' * 50}")
 
-        results = run_experiment(seed)
+        results = run_experiment(
+            seed, target, lam_star, entropy_star, v3
+        )
         all_results.append(results)
 
         print("\n--- Experiment results ---")
@@ -137,7 +186,7 @@ if __name__ == "__main__":
 
         # Save progress after each experiment
         df = pd.DataFrame(all_results)
-        df.to_csv("epi_experiments.csv", index=False)
+        df.to_csv("epi_decomposition.csv", index=False)
 
     print("\n--- Multi-seed reproducibility ---")
     print(df.to_string(index=False))
@@ -154,4 +203,4 @@ if __name__ == "__main__":
         print("\n--- Converged runs only ---")
         print(converged_df.describe().T)
 
-    print("\nResults saved to epi_experiments.csv")
+    print("\nResults saved to epi_decomposition.csv")
