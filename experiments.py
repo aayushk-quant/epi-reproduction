@@ -94,12 +94,12 @@ def run_experiment(seed, target, lam_star, entropy_star, v3):
         # Oscillatory proportion
         oscillatory = (beta_eig > 0).double().mean()
 
-        # Mode coverage
-        mode_1 = ((z[:, 1] < 0) & (z[:, 2] > 0)).double().mean()
-        mode_2 = ((z[:, 1] > 0) & (z[:, 2] < 0)).double().mean()
-        mode_imbalance = torch.abs(mode_1 - mode_2)
-
+        # Rotation mode coverage
         w1, w2, w3 = region_probabilities(z)
+
+        mode_1 = w1
+        mode_2 = w2
+        mode_imbalance = torch.abs(w1 - w2)
 
         (
             entropy_gap,

@@ -2,6 +2,7 @@ import torch
 import matplotlib.pyplot as plt
 from realnvp import RealNVP
 from lds import primary_eigenvalues
+from decomposition import region_probabilities
 
 
 def sample_flow(model, n_samples):
@@ -93,23 +94,17 @@ if __name__ == "__main__":
     print("\nCorrelation matrix:")
     print(torch.corrcoef(z.T))
 
-    # Mode coverage
+    # Rotation mode coverage
 
-    mode_1 = (z[:, 1] < 0) & (z[:, 2] > 0)
-    mode_2 = (z[:, 1] > 0) & (z[:, 2] < 0)
-    neither = ~(mode_1 | mode_2)
+    w1, w2, w3 = region_probabilities(z)
 
-    p_mode_1 = mode_1.double().mean()
-    p_mode_2 = mode_2.double().mean()
-    p_neither = neither.double().mean()
-
-    print("\n--- Mode coverage ---")
-    print("Mode 1:", p_mode_1.item())
-    print("Mode 2:", p_mode_2.item())
-    print("Neither:", p_neither.item())
+    print("\n--- Rotation mode coverage ---")
+    print("Clockwise oscillatory:", w1.item())
+    print("Anticlockwise oscillatory:", w2.item())
+    print("Real eigenvalues:", w3.item())
 
     print("Mode imbalance:",
-          torch.abs(p_mode_1 - p_mode_2).item())
+          torch.abs(w1 - w2).item())
 
     # -----------------------------------------
     # Eigenvalue analysis
@@ -168,7 +163,7 @@ if __name__ == "__main__":
     # Figure 1 — Connectivity distributions
     # -----------------------------------------
 
-       # -----------------------------------------
+    # -----------------------------------------
     # Figure configuration
     # -----------------------------------------
 
