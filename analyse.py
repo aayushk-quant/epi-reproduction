@@ -18,7 +18,7 @@ if __name__ == "__main__":
     torch.manual_seed(42)
 
     # -----------------------------------------
-    # 12.8.1 — Load model and generate samples
+    # Load model and generate samples
     # -----------------------------------------
 
     model = RealNVP().double()
@@ -80,7 +80,7 @@ if __name__ == "__main__":
     print("Residual norm:", torch.linalg.vector_norm(residual).item())
 
     # -----------------------------------------
-    # 12.8.2 — Connectivity analysis
+    # Connectivity analysis
     # -----------------------------------------
 
     print("\n--- Connectivity statistics ---")
@@ -112,7 +112,7 @@ if __name__ == "__main__":
           torch.abs(p_mode_1 - p_mode_2).item())
 
     # -----------------------------------------
-    # 12.8.3 — Eigenvalue analysis
+    # Eigenvalue analysis
     # -----------------------------------------
 
     beta_hat = (
@@ -168,65 +168,145 @@ if __name__ == "__main__":
     # Figure 1 — Connectivity distributions
     # -----------------------------------------
 
+       # -----------------------------------------
+    # Figure configuration
+    # -----------------------------------------
+
     import numpy as np
 
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+    plt.rcParams.update({
+        "font.size": 11,
+        "axes.titlesize": 13,
+        "axes.labelsize": 12,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "mathtext.fontset": "stix",
+        "pdf.fonttype": 42
+    })
+
+    blue = "#0072B2"
+    red = "#D55E00"
+
+    # -----------------------------------------
+    # Figure 1 — Connectivity distributions
+    # -----------------------------------------
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5.5))
 
     # Diagonal connectivity
 
-    axes[0].scatter(
+    ax = axes[0]
+
+    ax.scatter(
         z[:, 0], z[:, 3],
-        s=1, alpha=0.05
+        s=2,
+        alpha=0.06,
+        color=blue,
+        edgecolors="none",
+        rasterized=True
     )
 
     x = np.linspace(-10, 10, 500)
 
-    for alpha_level in [-0.5, -0.25, 0, 0.25, 0.5]:
-        axes[0].plot(
-            x, -x + 2 * alpha_level,
-            color="red" if alpha_level == 0 else "black",
-            linestyle="-" if alpha_level == 0 else "--",
-            alpha=0.7,
-            label=fr"$\alpha={alpha_level}$"
-        )
+    # Contours of u = (z1 + z4) / 2
+    ax.plot(
+        x, -x,
+        color=red,
+        linewidth=1.8,
+        label=r"$u=0$"
+    )
 
-    axes[0].set_xlabel(r"$z_1$")
-    axes[0].set_ylabel(r"$z_4$")
-    axes[0].set_title("Diagonal connectivity")
-    axes[0].legend()
+    for level, style in [(0.25, "--"), (0.50, ":")]:
+        for sign in [-1, 1]:
+            ax.plot(
+                x, -x + 2 * sign * level,
+                color="black",
+                linestyle=style,
+                linewidth=1.3,
+                alpha=0.75,
+                label=(
+                    rf"$|u|={level:.2f}$"
+                    if sign == 1 else None
+                )
+            )
+
+    ax.set_xlabel(r"$z_1$")
+    ax.set_ylabel(r"$z_4$")
+
+    ax.set_title(
+        "(a) Diagonal connectivity",
+        loc="left",
+        fontweight="bold",
+        pad=12
+    )
+
+    ax.legend(loc="upper right", frameon=False)
 
     # Off-diagonal connectivity
 
-    axes[1].scatter(
+    ax = axes[1]
+
+    ax.scatter(
         z[:, 1], z[:, 2],
-        s=1, alpha=0.05
+        s=2,
+        alpha=0.06,
+        color=blue,
+        edgecolors="none",
+        rasterized=True
     )
 
-    x_neg = np.linspace(-10, -0.1, 500)
-    x_pos = np.linspace(0.1, 10, 500)
+    # Maximum attainable frequency of 1 Hz
+    boundary = (2 * np.pi) ** 2 / 10
+
+    x_neg = np.linspace(-10, -boundary, 500)
+    x_pos = np.linspace(boundary, 10, 500)
 
     for i, x in enumerate([x_neg, x_pos]):
-        axes[1].plot(
-            x, -(2 * np.pi)**2 / x,
-            color="red",
+        ax.plot(
+            x, -(2 * np.pi) ** 2 / x,
+            color=red,
             linestyle="--",
-            linewidth=1.5,
-            label="1 Hz boundary" if i == 0 else None
+            linewidth=1.8,
+            label=r"$f_{\max}=1$ Hz" if i == 0 else None
         )
 
-    axes[1].set_xlabel(r"$z_2$")
-    axes[1].set_ylabel(r"$z_3$")
-    axes[1].set_title("Off-diagonal connectivity")
-    axes[1].legend()
+    ax.set_xlabel(r"$z_2$")
+    ax.set_ylabel(r"$z_3$")
+
+    ax.set_title(
+        "(b) Off-diagonal connectivity",
+        loc="left",
+        fontweight="bold",
+        pad=12
+    )
+
+    ax.legend(loc="upper right", frameon=False)
 
     for ax in axes:
         ax.set_xlim(-10, 10)
         ax.set_ylim(-10, 10)
-        ax.grid(alpha=0.3)
         ax.set_aspect("equal")
+        ax.set_axisbelow(True)
 
-    plt.tight_layout()
-    plt.savefig("connectivity.png", dpi=200)
+        ax.grid(
+            linestyle="--",
+            linewidth=0.7,
+            alpha=0.3
+        )
+
+    fig.tight_layout()
+
+    fig.savefig(
+        "connectivity.png",
+        dpi=300,
+        bbox_inches="tight"
+    )
+
+    fig.savefig(
+        "connectivity.pdf",
+        dpi=300,
+        bbox_inches="tight"
+    )
 
     # -----------------------------------------
     # Figure 2 — Eigenvalue distributions
@@ -234,74 +314,162 @@ if __name__ == "__main__":
 
     fig, axes = plt.subplots(1, 3, figsize=(16, 5))
 
-    # Complex plane
+    # Eigenvalues in the complex plane
 
-    axes[0].scatter(
+    ax = axes[0]
+
+    ax.scatter(
         eigenvalues.real.flatten(),
         eigenvalues.imag.flatten(),
-        s=1, alpha=0.05
+        s=2,
+        alpha=0.06,
+        color=blue,
+        edgecolors="none",
+        rasterized=True
     )
 
-    axes[0].scatter(
+    ax.scatter(
         [0, 0],
-        [2 * torch.pi, -2 * torch.pi],
-        color="red",
+        [2 * np.pi, -2 * np.pi],
+        color=red,
         marker="x",
         s=100,
-        label="Target"
+        linewidth=2,
+        label=r"Target pair $\pm 2\pi i$",
+        zorder=4
     )
 
-    axes[0].axvline(0, color="black", linestyle="--")
-    axes[0].axhline(0, color="black", linestyle="--")
-    axes[0].set_xlabel(r"Real component $\alpha$")
-    axes[0].set_ylabel(r"Imaginary component")
-    axes[0].set_title("Eigenvalues in the complex plane")
-    axes[0].legend()
+    ax.axvline(
+        0, color="black",
+        linestyle="--", linewidth=1, alpha=0.7
+    )
+
+    ax.axhline(
+        0, color="black",
+        linestyle="--", linewidth=1, alpha=0.7
+    )
+
+    ax.set_xlabel(r"$\mathrm{Re}(\lambda)$")
+    ax.set_ylabel(r"$\mathrm{Im}(\lambda)$")
+
+    ax.set_title(
+        "(a) Eigenvalues in the complex plane",
+        loc="left",
+        fontweight="bold",
+        pad=12
+    )
+
+    ax.legend(loc="upper right", frameon=False)
 
     # Growth rate distribution
 
-    axes[1].hist(
+    ax = axes[1]
+
+    ax.hist(
         alpha.numpy(),
         bins=100,
         density=True,
-        alpha=0.8
+        color=blue,
+        alpha=0.85
     )
 
-    axes[1].axvline(
-        0, color="red", linestyle="--",
+    ax.axvline(
+        0,
+        color=red,
+        linestyle="--",
+        linewidth=1.8,
         label="Target mean"
     )
 
-    axes[1].set_xlabel(r"Growth rate $\alpha$")
-    axes[1].set_ylabel("Probability density")
-    axes[1].set_title("Growth rate distribution")
-    axes[1].legend()
+    ax.text(
+        0.96, 0.82,
+        rf"$\hat{{\mu}}={alpha.mean().item():.4f}$"
+        "\n"
+        rf"$\hat{{\sigma}}={alpha.std().item():.4f}$",
+        transform=ax.transAxes,
+        ha="right",
+        va="top",
+        fontsize=12
+    )
+
+    ax.set_xlabel(r"Growth rate $\alpha$")
+    ax.set_ylabel("Probability density")
+
+    ax.set_title(
+        "(b) Growth rate distribution",
+        loc="left",
+        fontweight="bold",
+        pad=12
+    )
+
+    ax.legend(loc="upper right", frameon=False)
 
     # Frequency distribution
 
+    ax = axes[2]
+
     frequency = beta / (2 * torch.pi)
 
-    axes[2].hist(
+    ax.hist(
         frequency.numpy(),
         bins=100,
         density=True,
-        alpha=0.8
+        color=blue,
+        alpha=0.85
     )
 
-    axes[2].axvline(
-        1, color="red", linestyle="--",
+    ax.axvline(
+        1,
+        color=red,
+        linestyle="--",
+        linewidth=1.8,
         label="Target mean"
     )
 
-    axes[2].set_xlabel("Frequency (Hz)")
-    axes[2].set_ylabel("Probability density")
-    axes[2].set_title("Frequency distribution")
-    axes[2].legend()
+    ax.text(
+        0.04, 0.82,
+        rf"$\hat{{\mu}}={frequency.mean().item():.4f}$"
+        "\n"
+        rf"$\hat{{\sigma}}={frequency.std().item():.4f}$",
+        transform=ax.transAxes,
+        ha="left",
+        va="top",
+        fontsize=12
+    )
+
+    ax.set_xlabel("Frequency (Hz)")
+    ax.set_ylabel("Histogram density")
+
+    ax.set_title(
+        "(c) Frequency distribution",
+        loc="left",
+        fontweight="bold",
+        pad=12
+    )
+
+    ax.legend(loc="upper left", frameon=False)
 
     for ax in axes:
-        ax.grid(alpha=0.3)
+        ax.set_axisbelow(True)
 
-    plt.tight_layout()
-    plt.savefig("eigenvalues.png", dpi=200)
+        ax.grid(
+            linestyle="--",
+            linewidth=0.7,
+            alpha=0.3
+        )
+
+    fig.tight_layout()
+
+    fig.savefig(
+        "eigenvalues.png",
+        dpi=300,
+        bbox_inches="tight"
+    )
+
+    fig.savefig(
+        "eigenvalues.pdf",
+        dpi=300,
+        bbox_inches="tight"
+    )
 
     plt.show()
