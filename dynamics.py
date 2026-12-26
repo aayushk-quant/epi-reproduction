@@ -23,7 +23,7 @@ if __name__ == "__main__":
     for t in [0., 0.25, 0.5, 0.75, 1.]:
         print(t, simulate_dynamics(A, x0, t))
 
-        import matplotlib.pyplot as plt
+    import matplotlib.pyplot as plt
 
     times = torch.linspace(0, 5, 1000, dtype=torch.float64)
 
@@ -80,6 +80,22 @@ if __name__ == "__main__":
     print(trajectories.shape)
     print("Growth rates:", alpha)
     print("Frequencies:", beta / (2 * torch.pi))
+
+    from matplotlib.lines import Line2D
+
+    plt.rcParams.update({
+        "font.size": 11,
+        "axes.titlesize": 12,
+        "axes.labelsize": 11,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "mathtext.fontset": "stix",
+        "pdf.fonttype": 42
+    })
+
+    blue = "#0072B2"
+    red = "#D55E00"
+
     fig, axes = plt.subplots(3, 4, figsize=(18, 12))
 
     for i in range(6):
@@ -92,46 +108,186 @@ if __name__ == "__main__":
         a = alpha[i].item()
         f = beta[i].item() / (2 * torch.pi)
 
+        # Determine rotation direction
+
+        if beta[i].item() == 0:
+            rotation = "Non-oscillatory"
+        elif matrices[i, 1, 0].item() > 0:
+            rotation = "Anticlockwise"
+        else:
+            rotation = "Clockwise"
+
+        # -----------------------------------------
         # Neuronal activity
-        axes[row, col].plot(
-            times, trajectory[:, 0], label="Neuron 1"
-        )
-        axes[row, col].plot(
-            times, trajectory[:, 1], label="Neuron 2"
+        # -----------------------------------------
+
+        ax = axes[row, col]
+
+        ax.plot(
+            times, trajectory[:, 0],
+            color=blue,
+            linewidth=1.5
         )
 
-        axes[row, col].set_title(
-            f"System {i+1} | α = {a:.3f}, f = {f:.3f} Hz"
+        ax.plot(
+            times, trajectory[:, 1],
+            color=red,
+            linewidth=1.5
         )
 
-        axes[row, col].set_xlabel("Time (s)")
-        axes[row, col].set_ylabel("Activity")
-        axes[row, col].grid(alpha=0.3)
-        axes[row, col].legend(fontsize=8)
+        ax.set_title(
+            rf"System {i+1}: $\alpha={a:.3f}$, "
+            rf"$f={f:.3f}$ Hz",
+            loc="left",
+            fontweight="bold",
+            pad=10
+        )
 
+        ax.set_xlabel("Time (s)")
+        ax.set_ylabel("Activity")
+        ax.set_xlim(0, 5)
+
+        # -----------------------------------------
         # Phase portrait
-        axes[row, col+1].plot(
-            trajectory[:, 0], trajectory[:, 1],
-            color="navy"
+        # -----------------------------------------
+
+        ax = axes[row, col + 1]
+
+        ax.plot(
+            trajectory[:, 0],
+            trajectory[:, 1],
+            color=blue,
+            linewidth=1.3
         )
 
-        axes[row, col+1].scatter(
-            trajectory[0, 0], trajectory[0, 1],
-            color="green", label="Start", zorder=5
+        # Start and end markers
+
+        ax.scatter(
+            trajectory[0, 0],
+            trajectory[0, 1],
+            facecolors="white",
+            edgecolors=blue,
+            linewidths=1.5,
+            s=45,
+            zorder=5
         )
 
-        axes[row, col+1].scatter(
-            trajectory[-1, 0], trajectory[-1, 1],
-            color="red", label="End", zorder=5
+        ax.scatter(
+            trajectory[-1, 0],
+            trajectory[-1, 1],
+            color=red,
+            s=45,
+            zorder=5
         )
 
-        axes[row, col+1].set_title("Phase portrait")
-        axes[row, col+1].set_xlabel("Neuron 1")
-        axes[row, col+1].set_ylabel("Neuron 2")
-        axes[row, col+1].set_aspect("equal")
-        axes[row, col+1].grid(alpha=0.3)
-        axes[row, col+1].legend(fontsize=8)
+        # Direction of motion
 
-    plt.tight_layout()
-    plt.savefig("learned_dynamics.png", dpi=200)
+        if beta[i].item() > 0:
+
+            j = int(0.75 * len(trajectory))
+            k = j + 8
+
+            ax.annotate(
+                "",
+                xy=(
+                    trajectory[k, 0].item(),
+                    trajectory[k, 1].item()
+                ),
+                xytext=(
+                    trajectory[j, 0].item(),
+                    trajectory[j, 1].item()
+                ),
+                arrowprops={
+                    "arrowstyle": "-|>",
+                    "color": blue,
+                    "lw": 1.5,
+                    "mutation_scale": 14,
+                    "shrinkA": 0,
+                    "shrinkB": 0
+                },
+                zorder=6
+            )
+
+        ax.set_title(
+            f"Phase portrait ({rotation})",
+            loc="left",
+            pad=10
+        )
+
+        ax.set_xlabel("Neuron 1")
+        ax.set_ylabel("Neuron 2")
+        ax.set_aspect("equal")
+
+    # -----------------------------------------
+    # Consistent grid styling
+    # -----------------------------------------
+
+    for ax in axes.flat:
+
+        ax.set_axisbelow(True)
+
+        ax.grid(
+            linestyle="--",
+            linewidth=0.7,
+            alpha=0.3
+        )
+
+    # -----------------------------------------
+    # Shared legend
+    # -----------------------------------------
+
+    handles = [
+        Line2D(
+            [0], [0],
+            color=blue,
+            linewidth=1.5,
+            label="Neuron 1"
+        ),
+        Line2D(
+            [0], [0],
+            color=red,
+            linewidth=1.5,
+            label="Neuron 2"
+        ),
+        Line2D(
+            [0], [0],
+            marker="o",
+            markerfacecolor="white",
+            markeredgecolor=blue,
+            markeredgewidth=1.5,
+            markersize=7,
+            linestyle="none",
+            label="Initial state"
+        ),
+        Line2D(
+            [0], [0],
+            marker="o",
+            color=red,
+            markersize=7,
+            linestyle="none",
+            label="Final state"
+        )
+    ]
+
+    fig.legend(
+        handles=handles,
+        loc="lower center",
+        ncol=4,
+        frameon=False,
+        fontsize=12
+    )
+
+    fig.tight_layout(rect=[0, 0.045, 1, 1])
+
+    fig.savefig(
+        "learned_dynamics.png",
+        dpi=300,
+        bbox_inches="tight"
+    )
+
+    fig.savefig(
+        "learned_dynamics.pdf",
+        bbox_inches="tight"
+    )
+
     plt.show()

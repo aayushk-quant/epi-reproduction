@@ -253,94 +253,25 @@ if __name__ == "__main__":
     torch.save(model.state_dict(), "epi_model.pt")
     print("\nModel saved.")
 
-    # Convergence plots
-    fig, axes = plt.subplots(
-        3, 2, figsize=(14, 12), layout="constrained"
+    torch.save({
+        "losses": losses,
+        "entropies": entropies,
+        "residuals": residuals,
+        "lambdas": lambdas,
+        "penalties": penalties,
+        "converged": converged,
+        "inner_iterations": inner_iterations
+    }, "epi_history.pt")
+
+    print("Training histories saved.")
+
+    from plot_convergence import plot_convergence
+
+    plot_convergence(
+        losses,
+        entropies,
+        residuals,
+        lambdas,
+        penalties,
+        inner_iterations
     )
-
-    residual_epochs = range(len(residuals))
-    lambda_epochs = range(len(lambdas))
-    penalty_epochs = range(len(penalties))
-
-    labels = [
-        "Mean alpha",
-        "Mean beta",
-        "Second moment alpha",
-        "Squared beta deviation"
-    ]
-
-    # Differential entropy
-    axes[0, 0].plot(entropies.numpy(), alpha=0.35)
-
-    window = min(100, len(entropies))
-    rolling_entropy = entropies.unfold(0, window, 1).mean(dim=1)
-
-    axes[0, 0].plot(
-        range(window - 1, len(entropies)),
-        rolling_entropy.numpy(),
-        color="navy"
-    )
-
-    axes[0, 0].set_title("Differential entropy")
-    axes[0, 0].set_xlabel("Gradient update")
-    axes[0, 0].set_ylabel("Entropy (nats)")
-
-    # Residual norm
-    axes[0, 1].semilogy(
-        residual_epochs, residual_norms.numpy(), "o-"
-    )
-
-    axes[0, 1].set_title("Constraint residual norm")
-    axes[0, 1].set_xlabel("Epoch")
-    axes[0, 1].set_ylabel("Euclidean norm")
-
-    # Individual residuals
-    for i in range(4):
-        axes[1, 0].semilogy(
-            residual_epochs,
-            residuals[:, i].abs().numpy(),
-            "o-",
-            label=labels[i]
-        )
-
-    axes[1, 0].set_title("Absolute constraint residuals")
-    axes[1, 0].set_xlabel("Epoch")
-    axes[1, 0].legend()
-
-    # Lagrange multipliers
-    for i in range(4):
-        axes[1, 1].plot(
-            lambda_epochs,
-            lambdas[:, i].numpy(),
-            "o-",
-            label=labels[i]
-        )
-
-    axes[1, 1].set_title("Lagrange multipliers")
-    axes[1, 1].set_xlabel("Epoch")
-    axes[1, 1].legend()
-
-    # Penalty coefficient
-    axes[2, 0].step(
-        penalty_epochs,
-        penalties.numpy(),
-        where="post",
-        marker="o"
-    )
-
-    axes[2, 0].set_title("Penalty coefficient")
-    axes[2, 0].set_xlabel("Epoch")
-    axes[2, 0].set_ylabel("c")
-    axes[2, 0].set_yscale("log")
-
-    # Gradient surrogate loss
-    axes[2, 1].plot(losses.numpy(), alpha=0.6)
-    axes[2, 1].set_title("Gradient surrogate loss")
-    axes[2, 1].set_xlabel("Gradient update")
-    axes[2, 1].set_yscale("symlog")
-
-    for ax in axes.flat:
-        ax.grid(alpha=0.3)
-
-    plt.savefig("epi_convergence.png", dpi=300, bbox_inches="tight")
-    plt.show()
