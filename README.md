@@ -456,7 +456,7 @@ No training is needed for these commands. **Plotting replaces the corresponding 
 | `python partition.py` | Runs the oscillatory optimisation, derivative checks, grid refinements, real-region bound, volume checks and real probability calculation. Prints results without loading a checkpoint. |
 | `python decomposition.py` | Recomputes the full benchmark, loads `results/epi_model.pt` and prints the saved-model decomposition and categorical KL check. |
 
-The canonical dataset is [epi_decomposition.csv](results/epi_decomposition.csv). Its `mode_imbalance` is the absolute difference between the two unconditional oscillatory probabilities. [archive/epi_experiments.csv](results/archive/epi_experiments.csv) is an earlier run using opposite signs alone and different mode numbering. Its leftover probability is not the real-eigenvalue probability. I have kept the two datasets separate.
+The canonical dataset is [epi_decomposition.csv](results/epi_decomposition.csv). Its `mode_imbalance` is the absolute difference between the two unconditional oscillatory probabilities. [results/archive/epi_experiments.csv](results/archive/epi_experiments.csv) is an earlier run using opposite signs alone and different mode numbering. Its leftover probability is not the real-eigenvalue probability. I have kept the two datasets separate.
 
 Installation, `pip check`, saved-model analysis, dynamics, the standalone partition calculation and the decomposition plots and correlations were checked in a fresh Python 3.12 environment on Apple Silicon. The saved-model KL output came from an earlier execution. Full training and the ten-seed experiment were not rerun in that fresh environment.
 
