@@ -1,3 +1,4 @@
+from pathlib import Path
 import torch
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
@@ -255,14 +256,15 @@ def plot_convergence(
 
     fig.tight_layout(rect=[0, 0.045, 1, 1])
 
+    Path("figures").mkdir(exist_ok=True)
     fig.savefig(
-        "epi_convergence.png",
+        "figures/epi_convergence.png",
         dpi=300,
         bbox_inches="tight"
     )
 
     fig.savefig(
-        "epi_convergence.pdf",
+        "figures/epi_convergence.pdf",
         dpi=300,
         bbox_inches="tight"
     )
@@ -273,7 +275,7 @@ def plot_convergence(
 if __name__ == "__main__":
 
     history = torch.load(
-        "epi_history.pt",
+        "results/epi_history.pt",
         weights_only=True
     )
 

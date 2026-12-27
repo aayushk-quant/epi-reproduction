@@ -1,5 +1,4 @@
 import torch
-import math
 
 from partition import (
     precompute_quadrature,
@@ -92,7 +91,7 @@ if __name__ == "__main__":
     model = RealNVP().double()
 
     model.load_state_dict(
-        torch.load("epi_model.pt", weights_only=True)
+        torch.load("results/epi_model.pt", weights_only=True)
     )
 
     model.eval()

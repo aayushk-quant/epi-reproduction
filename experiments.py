@@ -1,3 +1,4 @@
+from pathlib import Path
 import torch
 import time
 
@@ -70,8 +71,6 @@ def run_experiment(seed, target, lam_star, entropy_star, v3):
     lambdas = torch.stack(lambdas)
     penalties = torch.tensor(penalties, dtype=torch.float64)
     epochs = len(residuals) - 1
-
-    residual_norms = torch.linalg.vector_norm(residuals, dim=1)
 
     # Independent evaluation
     with torch.no_grad():
@@ -186,7 +185,8 @@ if __name__ == "__main__":
 
         # Save progress after each experiment
         df = pd.DataFrame(all_results)
-        df.to_csv("epi_decomposition.csv", index=False)
+        Path("results").mkdir(exist_ok=True)
+        df.to_csv("results/epi_decomposition.csv", index=False)
 
     print("\n--- Multi-seed reproducibility ---")
     print(df.to_string(index=False))
@@ -203,4 +203,4 @@ if __name__ == "__main__":
         print("\n--- Converged runs only ---")
         print(converged_df.describe().T)
 
-    print("\nResults saved to epi_decomposition.csv")
+    print("\nResults saved to results/epi_decomposition.csv")

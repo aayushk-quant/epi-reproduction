@@ -1,3 +1,4 @@
+from pathlib import Path
 import torch
 import matplotlib.pyplot as plt
 from realnvp import RealNVP
@@ -25,7 +26,7 @@ if __name__ == "__main__":
     model = RealNVP().double()
 
     model.load_state_dict(
-        torch.load("epi_model.pt", weights_only=True)
+        torch.load("results/epi_model.pt", weights_only=True)
     )
 
     model.eval()
@@ -291,14 +292,15 @@ if __name__ == "__main__":
 
     fig.tight_layout()
 
+    Path("figures").mkdir(exist_ok=True)
     fig.savefig(
-        "connectivity.png",
+        "figures/connectivity.png",
         dpi=300,
         bbox_inches="tight"
     )
 
     fig.savefig(
-        "connectivity.pdf",
+        "figures/connectivity.pdf",
         dpi=300,
         bbox_inches="tight"
     )
@@ -456,13 +458,13 @@ if __name__ == "__main__":
     fig.tight_layout()
 
     fig.savefig(
-        "eigenvalues.png",
+        "figures/eigenvalues.png",
         dpi=300,
         bbox_inches="tight"
     )
 
     fig.savefig(
-        "eigenvalues.pdf",
+        "figures/eigenvalues.pdf",
         dpi=300,
         bbox_inches="tight"
     )

@@ -1,3 +1,4 @@
+from pathlib import Path
 import torch
 
 def simulate_dynamics(A, x0, t):
@@ -58,7 +59,7 @@ if __name__ == "__main__":
 
     model = RealNVP().double()
     model.load_state_dict(
-        torch.load("epi_model.pt", weights_only=True)
+        torch.load("results/epi_model.pt", weights_only=True)
     )
     model.eval()
 
@@ -279,14 +280,15 @@ if __name__ == "__main__":
 
     fig.tight_layout(rect=[0, 0.045, 1, 1])
 
+    Path("figures").mkdir(exist_ok=True)
     fig.savefig(
-        "learned_dynamics.png",
+        "figures/learned_dynamics.png",
         dpi=300,
         bbox_inches="tight"
     )
 
     fig.savefig(
-        "learned_dynamics.pdf",
+        "figures/learned_dynamics.pdf",
         bbox_inches="tight"
     )
 

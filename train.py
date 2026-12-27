@@ -1,8 +1,8 @@
+from pathlib import Path
 import torch
 from entropy import estimate_entropy
 from lds import constraint_residual
 from augmented_lagrangian import batch_residuals, unbiased_augmented_lagrangian
-import matplotlib.pyplot as plt
 from scipy.stats import ttest_ind
 
 def epi_step(model, optimiser, target, lam, c, batch_size):
@@ -250,7 +250,8 @@ if __name__ == "__main__":
     print("Training time:", round(elapsed, 2), "seconds")
 
     # Save trained model
-    torch.save(model.state_dict(), "epi_model.pt")
+    Path("results").mkdir(exist_ok=True)
+    torch.save(model.state_dict(), "results/epi_model.pt")
     print("\nModel saved.")
 
     torch.save({
@@ -261,7 +262,7 @@ if __name__ == "__main__":
         "penalties": penalties,
         "converged": converged,
         "inner_iterations": inner_iterations
-    }, "epi_history.pt")
+    }, "results/epi_history.pt")
 
     print("Training histories saved.")
 

@@ -17,7 +17,7 @@ All ten training runs passed the empirical stopping criterion. Their estimated K
 
 Seed 6 was closer to equal rotation probabilities, yet its estimated KL was over four times as large. Across all ten runs, the within-region term accounted for **88.81%** of the total on average, giving each seed equal weight. These results concern the runs in this repository. I have not evaluated the authors' trained distributions.
 
-**Contents** · [The inverse problem](#the-inverse-problem) · [Training the flow](#training-the-flow) · [Comparison with the paper and code](#comparison-with-the-paper-and-code) · [A saved model](#a-saved-model) · [The numerical benchmark](#the-numerical-benchmark) · [Where the KL comes from](#where-the-kl-comes-from) · [Ten training seeds](#ten-training-seeds) · [Geometry and limitations](#geometry-and-limitations) · [Reproducing the results](#reproducing-the-results) · [Credits](#credits)
+**Contents** · [The inverse problem](#the-inverse-problem) · [Training the flow](#training-the-flow) · [Comparison with the paper and code](#comparison-with-the-paper-and-code) · [A saved model](#a-saved-model) · [The numerical benchmark](#the-numerical-benchmark) · [Where the KL comes from](#where-the-kl-comes-from) · [Ten training seeds](#ten-training-seeds) · [Geometry and limitations](#geometry-and-limitations) · [Repository structure](#repository-structure) · [Reproducing the results](#reproducing-the-results) · [Credits](#credits)
 
 ## The inverse problem
 
@@ -151,23 +151,23 @@ The shared conditioner, learned LU mixing, post-affine transformation, support m
 
 ## A saved model
 
-The following plots illustrate one saved model, [epi_model.pt](epi_model.pt), trained separately from seeds 0–9. The convergence plot records the original training run. The connectivity and eigenvalue plots use 50,000 draws, the trajectories use six, and the KL calculation uses 100,000. The scripts reset the random seed, so these samples should not be treated as independent replications.
+The following plots illustrate one saved model, [epi_model.pt](results/epi_model.pt), trained separately from seeds 0–9. The convergence plot records the original training run. The connectivity and eigenvalue plots use 50,000 draws, the trajectories use six, and the KL calculation uses 100,000. The scripts reset the random seed, so these samples should not be treated as independent replications.
 
-![Entropy, residuals, multipliers, penalty and gradient surrogate over training](epi_convergence.png)
+![Entropy, residuals, multipliers, penalty and gradient surrogate over training](figures/epi_convergence.png)
 
 *Training diagnostics.* The residual norm falls over the outer epochs as the penalty increases in steps. The entropy estimate falls gradually for most of training, then drops sharply from about 7 nats at the start of the final epoch, after roughly 30,000 updates. It fluctuates mostly between 4 and 6 nats from then on. The drop coincides with the last penalty increase, but I have not tested whether that caused it. The saved model's entropy, estimated separately from 100,000 draws, is 4.91 nats. An initially high entropy is possible because the early distributions are far from satisfying the constraints.
 
-![Diagonal entries concentrated along opposite values and two off-diagonal branches](connectivity.png)
+![Diagonal entries concentrated along opposite values and two off-diagonal branches](figures/connectivity.png)
 
 *Connectivity.* The sample correlations were $`-0.967`$ for $`(z_1,z_4)`$ and $`-0.897`$ for $`(z_2,z_3)`$. On the oscillatory region, a small growth rate requires $`z_1\approx-z_4`$. The lines in panel (a) show constant half-trace $`u`$, which differs from the primary growth rate for distinct real roots.
 
 For fixed off-diagonal entries supporting oscillation, $`\beta^2=-z_2z_3-v^2`$ is largest at $`z_1=z_4`$. The dashed curve in panel (b) is therefore $`-z_2z_3=4\pi^2`$. It marks where the **maximum attainable** frequency is 1 Hz. Away from equal diagonals, the same off-diagonal pair gives a lower frequency or real eigenvalues.
 
-![Eigenvalue pairs and marginal histograms of growth rate and frequency](eigenvalues.png)
+![Eigenvalue pairs and marginal histograms of growth rate and frequency](figures/eigenvalues.png)
 
 *Eigenvalues.* The sample mean and standard deviation were $`0.0063`$ and $`0.2520`$ per second for growth, and $`1.0022`$ and $`0.0974`$ Hz for frequency. The crosses mark the target pair $`\pm2\pi i`$. The frequency histogram includes a point mass at zero from the 0.196% of draws with real eigenvalues. Its bin height depends on bin width.
 
-![Six sampled time series paired with their oriented phase portraits](learned_dynamics.png)
+![Six sampled time series paired with their oriented phase portraits](figures/learned_dynamics.png)
 
 *Dynamics.* [dynamics.py](dynamics.py) evaluates $`x(t)=e^{tA}x(0)`$ over five seconds from $`x(0)=(1,0)^\top`$. Systems 1 and 3 spiral outwards in opposite directions. The other four spiral inwards. At the initial point the vertical velocity is $`z_3`$, which gives a direct way to read the direction of rotation.
 
@@ -353,7 +353,7 @@ For the separate saved checkpoint, [decomposition.py](decomposition.py) gave 50.
 
 ## Ten training seeds
 
-[experiments.py](experiments.py) trains a new flow for each seed from 0 to 9. All ten passed after 12–14 epochs. Each model was then evaluated on 100,000 fresh samples. The mean of the ten estimated mean frequencies was 0.9987 Hz. The corresponding mean growth rate was $`-0.0091`$ per second. The [full results](epi_decomposition.csv) retain each run separately.
+[experiments.py](experiments.py) trains a new flow for each seed from 0 to 9. All ten passed after 12–14 epochs. Each model was then evaluated on 100,000 fresh samples. The mean of the ten estimated mean frequencies was 0.9987 Hz. The corresponding mean growth rate was $`-0.0091`$ per second. The [full results](results/epi_decomposition.csv) retain each run separately.
 
 Mean learned entropy was 5.70455 nats. The mean raw gap of 1.33719 nats became 1.38575 nats after subtracting the mean signed correction of $`-0.04856`$ nats.
 
@@ -364,7 +364,7 @@ Mean learned entropy was 5.70455 nats. The mean raw gap of 1.33719 nats became 1
 | Within regions | 1.26180 | 88.81% |
 | **Total** | **1.38575** | **100%** |
 
-![Stacked KL contributions for each seed in nats and as percentages](kl_decomposition.png)
+![Stacked KL contributions for each seed in nats and as percentages](figures/kl_decomposition.png)
 
 *Absolute and relative contributions.* The within-region share ranged from 70.64% for seed 3 to 99.29% for seed 6. Averaging the ten ratios gives 88.81%. Dividing the sum of within-region KLs by the sum of total KLs gives 91.06%, since larger total KLs then carry more weight.
 
@@ -384,7 +384,7 @@ For seed 0, the atom at zero alone contributes $`0.0015\,\mathrm{Hz}^2`$, or **1
 
 Correlating rotation KL with total KL would put the same term on both sides. I compared rotation KL with within-region KL instead. Both still depend on the learned region weights, so this does not make them statistically independent.
 
-![Rotation KL on a logarithmic horizontal axis against within-region KL with training seed labels](kl_rotation_within.png)
+![Rotation KL on a logarithmic horizontal axis against within-region KL with training seed labels](figures/kl_rotation_within.png)
 
 *Each point is one training run.* The logarithmic scale separates small rotation discrepancies. The Pearson coefficient uses the original values in nats. Spearman uses their ranks.
 
@@ -425,6 +425,10 @@ The low dimension and analytical eigenvalues made this benchmark practical. The 
 
 A controlled comparison of shared and separate conditioners, or of retaining and resetting Adam state, would help isolate those choices. I would also like to resolve the individual conditional contributions and investigate the geometry of the real region. There is no controlled architecture comparison in these results.
 
+## Repository structure
+
+I keep the Python scripts in the repository root. They cover training, the numerical benchmark, analysis and plotting. The plots are in `figures/` and the saved model and ten-seed results are in `results/`. I keep the earlier dataset in `results/archive/` and my handwritten derivations in `notes/`.
+
 ## Reproducing the results
 
 Run commands from the repository root. The examples use a macOS or Linux shell.
@@ -442,17 +446,17 @@ python -m pip check
 
 ### Using the supplied results
 
-No training is needed for these commands. **Plotting replaces the corresponding PNG and PDF files** in the working directory.
+No training is needed for these commands. **Plotting replaces the corresponding PNG and PDF files** in `figures/`.
 
 | Command | Input and output |
 |---|---|
-| `python plot_decomposition.py` | Reads `epi_decomposition.csv`, checks the component sums, prints correlations and leave-one-out results, and writes `kl_decomposition` and `kl_rotation_within` figures. |
-| `python analyse.py` | Loads `epi_model.pt`, prints moments, correlations and region probabilities, checks analytical eigenvalues against a numerical eigensolver, and writes `connectivity` and `eigenvalues` figures. |
-| `python dynamics.py` | Checks a unit-frequency rotation, loads `epi_model.pt` and writes `learned_dynamics` figures for six sampled matrices. |
+| `python plot_decomposition.py` | Reads `results/epi_decomposition.csv`, checks the component sums, prints correlations and leave-one-out results, and writes `figures/kl_decomposition` and `figures/kl_rotation_within` figures. |
+| `python analyse.py` | Loads `results/epi_model.pt`, prints moments, correlations and region probabilities, checks analytical eigenvalues against a numerical eigensolver, and writes `figures/connectivity` and `figures/eigenvalues` figures. |
+| `python dynamics.py` | Checks a unit-frequency rotation, loads `results/epi_model.pt` and writes `figures/learned_dynamics` figures for six sampled matrices. |
 | `python partition.py` | Runs the oscillatory optimisation, derivative checks, grid refinements, real-region bound, volume checks and real probability calculation. Prints results without loading a checkpoint. |
-| `python decomposition.py` | Recomputes the full benchmark, loads `epi_model.pt` and prints the saved-model decomposition and categorical KL check. |
+| `python decomposition.py` | Recomputes the full benchmark, loads `results/epi_model.pt` and prints the saved-model decomposition and categorical KL check. |
 
-The canonical dataset is [epi_decomposition.csv](epi_decomposition.csv). Its `mode_imbalance` is the absolute difference between the two unconditional oscillatory probabilities. [archive/epi_experiments.csv](archive/epi_experiments.csv) is an earlier run using opposite signs alone and different mode numbering. Its leftover probability is not the real-eigenvalue probability. I have kept the two datasets separate.
+The canonical dataset is [epi_decomposition.csv](results/epi_decomposition.csv). Its `mode_imbalance` is the absolute difference between the two unconditional oscillatory probabilities. [archive/epi_experiments.csv](results/archive/epi_experiments.csv) is an earlier run using opposite signs alone and different mode numbering. Its leftover probability is not the real-eigenvalue probability. I have kept the two datasets separate.
 
 Installation, `pip check`, saved-model analysis, dynamics, the standalone partition calculation and the decomposition plots and correlations were checked in a fresh Python 3.12 environment on Apple Silicon. The saved-model KL output came from an earlier execution. Full training and the ten-seed experiment were not rerun in that fresh environment.
 
@@ -460,9 +464,9 @@ Installation, `pip check`, saved-model analysis, dynamics, the standalone partit
 
 Use a separate clone if you want to preserve the supplied outputs.
 
-- `python train.py` trains a single model with seed 42. It writes or replaces `epi_model.pt`, `epi_history.pt` and the `epi_convergence.png` and `epi_convergence.pdf` figures.
-- `python plot_convergence.py` requires `epi_history.pt` and replaces the convergence figures. The original run's figure was retained, but its history was not saved. The model weights alone cannot regenerate that training trace.
-- `python experiments.py` computes the full reference once and trains seeds 0–9. It **overwrites `epi_decomposition.csv` after the first seed** and rewrites it after each subsequent seed. An interrupted run can leave a partial CSV. It does not save ten checkpoints. Run `python plot_decomposition.py` afterwards to plot the new results.
+- `python train.py` trains a single model with seed 42. It writes or replaces `results/epi_model.pt`, `results/epi_history.pt` and the `figures/epi_convergence.png` and `figures/epi_convergence.pdf` figures.
+- `python plot_convergence.py` requires `results/epi_history.pt` and replaces the convergence figures in `figures/`. The original run's figure was retained, but its history was not saved. The model weights alone cannot regenerate that training trace.
+- `python experiments.py` computes the full reference once and trains seeds 0–9. It **overwrites `results/epi_decomposition.csv` after the first seed** and rewrites it after each subsequent seed. An interrupted run can leave a partial CSV. It does not save ten checkpoints. Run `python plot_decomposition.py` afterwards to plot the new results.
 
 Component checks are also available by running `python realnvp.py` for reconstruction, log determinants, Jacobians and gradients. The numerical results depend on stochastic optimisation and sampling. The seeds identify the runs and do not guarantee bitwise agreement across environments.
 
@@ -472,7 +476,7 @@ Component checks are also available by running `python realnvp.py` for reconstru
 - Laurent Dinh, Jascha Sohl-Dickstein and Samy Bengio, [*Density estimation using Real NVP*](https://arxiv.org/abs/1605.08803).
 - Diederik P. Kingma and Prafulla Dhariwal, [*Glow: Generative Flow with Invertible 1×1 Convolutions*](https://arxiv.org/abs/1807.03039).
 
-My [handwritten derivations](EPI_Derivations.pdf) are included as working notes. They record how the project developed, so some early pages contain slips or superseded steps. Where they differ from this README or the code, follow the README and the code.
+My [handwritten derivations](notes/EPI_Derivations.pdf) are included as working notes. They record how the project developed, so some early pages contain slips or superseded steps. Where they differ from this README or the code, follow the README and the code.
 
 I undertook this project in my own time alongside my MSc. I worked through the derivations, implemented the flow and training procedure in PyTorch, ran the experiments and investigated how the probability of each type of dynamics relates to the distribution within it. I am grateful to Yurii Handziuk for suggesting the shared scale and translation network.
 

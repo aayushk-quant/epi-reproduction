@@ -1,10 +1,11 @@
+from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.ticker import PercentFormatter
 
 
-df = pd.read_csv("epi_decomposition.csv")
+df = pd.read_csv("results/epi_decomposition.csv")
 df = df.sort_values("seed").reset_index(drop=True)
 
 seeds = df["seed"].to_numpy()
@@ -184,14 +185,15 @@ fig.legend(
 
 fig.tight_layout(rect=[0, 0, 1, 0.945], h_pad=2.0)
 
+Path("figures").mkdir(exist_ok=True)
 plt.savefig(
-    "kl_decomposition.png",
+    "figures/kl_decomposition.png",
     dpi=300,
     bbox_inches="tight"
 )
 
 plt.savefig(
-    "kl_decomposition.pdf",
+    "figures/kl_decomposition.pdf",
     bbox_inches="tight"
 )
 
@@ -271,13 +273,13 @@ ax.grid(
 fig.tight_layout()
 
 plt.savefig(
-    "kl_rotation_within.png",
+    "figures/kl_rotation_within.png",
     dpi=300,
     bbox_inches="tight"
 )
 
 plt.savefig(
-    "kl_rotation_within.pdf",
+    "figures/kl_rotation_within.pdf",
     bbox_inches="tight"
 )
 
